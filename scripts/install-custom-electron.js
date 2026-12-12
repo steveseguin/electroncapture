@@ -144,12 +144,12 @@ async function main () {
       throw new Error(`Checksum mismatch for ${filename}: expected ${expectedChecksum} but got ${actualChecksum}`);
     }
 
-    const extractZip = require(require.resolve('extract-zip', { paths: [electronDir] }));
+    const { extract } = await import('@electron-internal/extract-zip');
     await require('./validate-runtime-zip').validateRuntimeZip(zipPath);
     // A failed download, checksum, or ZIP preflight must preserve the working runtime.
     await fs.promises.rm(distDir, { recursive: true, force: true });
     await fs.promises.mkdir(distDir, { recursive: true });
-    await extractZip(zipPath, { dir: distDir });
+    await extract(zipPath, { dir: distDir });
   } finally {
     await cleanup();
   }

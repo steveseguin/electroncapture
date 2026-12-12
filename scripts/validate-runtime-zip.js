@@ -2,7 +2,7 @@
 
 const path = require('node:path').posix;
 const { promisify } = require('node:util');
-const yauzl = require(require.resolve('yauzl', { paths: [require.resolve('extract-zip')] }));
+const yauzl = require('yauzl');
 
 // Electron's macOS bundle legitimately contains relative symlinks. Check the
 // complete link graph before extraction so those remain supported while links
