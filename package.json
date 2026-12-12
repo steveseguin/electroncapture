@@ -391,11 +391,14 @@
     "yargs": "^17.7.3"
   },
   "engines": {
-    "node": ">=22.12.0",
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "npm": ">=9.0.0"
   },
   "overrides": {
     "@electron/asar": "4.3.4",
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    },
     "@xmldom/xmldom": "0.8.15",
     "ajv": "8.20.0",
     "brace-expansion@^1.0.0": "1.1.22",
@@ -408,8 +411,7 @@
     "minimist": "1.2.8",
     "minimatch@^3.0.0": "3.1.5",
     "minimatch@^5.0.0": "5.1.9",
-    "minimatch@^9.0.0": "11.0.12",
-    "minimatch@^10.0.0": "11.0.12",
+    "minimatch@>=9 <12": "11.0.12",
     "picomatch": "4.0.7",
     "tar": "8.1.7",
     "tmp": "0.2.7"

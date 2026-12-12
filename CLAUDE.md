@@ -174,7 +174,7 @@ native-modules/electron-asio/
 ### Requirements for Building
 - Windows 10/11
 - Visual Studio Build Tools 2019+ with C++ workload
-- Node.js 18+
+- [Node.js and npm for source builds](README.md#electron-builds-and-arm64-support)
 - Python 3.x (for node-gyp)
 
 ## Build Commands

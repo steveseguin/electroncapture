@@ -14,7 +14,7 @@ const windows11Build = require('../electron-builder.win11');
 const packageMetadata = require('../package.json');
 const windows10Build = packageMetadata.build;
 
-assert.strictEqual(packageMetadata.engines.node, '>=22.12.0');
+assert.strictEqual(packageMetadata.engines.node, '^22.22.2 || ^24.15.0 || >=26.0.0');
 for (const installer of ['install-electron-asio.js', 'install-window-audio-capture.js']) {
   const installerSource = fs.readFileSync(path.resolve('scripts', installer), 'utf8');
   assert.match(installerSource, /const npmArgs = \['ci'\];/);

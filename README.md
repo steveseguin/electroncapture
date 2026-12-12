@@ -236,7 +236,7 @@ To verify a 2.23.5 download, save the release's `SHA256SUMS` file in the same fo
 
 ## Electron Builds and ARM64 Support
 
-Source builds need Git, access to GitHub Releases, Node.js 22.12.0 or newer and npm 9 or newer. [Windows audio builds](#building-from-source-on-windows) require a newer Node.js version.
+Source builds need Git, access to GitHub Releases, npm 9 or newer and [Node.js](https://nodejs.org/en/download/). Use 22.22.2 or later in the 22.x series, 24.15.0 or later in the 24.x series, or version 26 or newer.
 
 | Target | Electron runtime | Build command |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ Find the packages in `dist`. To build just an ARMv7 AppImage, use `npm run build
 
 ## Building from source on Windows
 
-Install [Node.js](https://nodejs.org/en/download/) and npm 9 or newer. The ASIO build requires Node.js 22.22.2 or later in the 22.x series, 24.15.0 or later in the 24.x series, or version 26 or newer. Install Python and Visual Studio Build Tools with the C++ workload to build native modules.
+Install the [source build requirements](#electron-builds-and-arm64-support), Python and Visual Studio Build Tools with the C++ workload.
 
 ```bat
 git clone https://github.com/steveseguin/electroncapture.git
