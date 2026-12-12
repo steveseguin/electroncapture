@@ -6,8 +6,8 @@ Uses PortAudio with ASIO backend for low-latency professional audio I/O.
 
 ## Requirements
 
-- Windows 10/11
-- Node.js 18+
+- Windows 10 or 11 on x64
+- Node.js 22.22.2 or later in the 22.x series, 24.15.0 or later in the 24.x series, or 26 or newer
 - Python 3.x (for node-gyp)
 - Visual Studio Build Tools 2019+ with C++ workload
 - ASIO drivers (ASIO4ALL, manufacturer drivers, etc.)
@@ -16,14 +16,10 @@ Uses PortAudio with ASIO backend for low-latency professional audio I/O.
 
 ```bash
 cd native-modules/electron-asio
-npm install
+npm ci
 ```
 
-This will compile the native addon using node-gyp.
-
-## Pre-built Binary
-
-A pre-built `electron_asio.node` is included in `build/Release/` for convenience.
+This compiles the addon with node-gyp and writes `build/Release/electron_asio.node`. To build it with the app, follow the [Windows build instructions](../../README.md#building-from-source-on-windows).
 
 ## Dependencies
 
@@ -34,10 +30,11 @@ A pre-built `electron_asio.node` is included in `build/Release/` for convenience
 
 ## API
 
-### Module Functions
+### Module functions
 
 ```javascript
-const asio = require('electron-asio/lib/index');
+// Run from native-modules/electron-asio.
+const asio = require('./lib/index');
 
 // Initialize PortAudio
 asio.initialize();

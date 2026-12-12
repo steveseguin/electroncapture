@@ -1,186 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VDO.Ninja Integration - Electron Capture</title>
-  <meta name="description" content="Optimize your VDO.Ninja streaming setup with Electron Capture. Lower CPU usage, no video smearing, global hotkeys, and better quality than OBS Browser Source.">
-  <meta name="robots" content="index, follow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add VDO.Ninja guests to OBS | Electron Capture</title>
+  <meta name="description" content="Put a VDO.Ninja guest or scene in a frameless window, name it for OBS, set up multiple feeds and use microphone shortcuts.">
+  <meta name="theme-color" content="#0c111b">
   <link rel="canonical" href="https://electroncapture.app/vdo-ninja.html">
-  <meta property="og:title" content="VDO.Ninja Integration - Electron Capture">
-  <meta property="og:description" content="Optimize VDO.Ninja streaming with lower CPU usage and better quality than OBS Browser Source.">
-  <meta property="og:url" content="https://electroncapture.app/vdo-ninja.html">
+  <link rel="icon" href="assets/icons/32x32.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/256x256.png">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="Electron Capture">
   <meta property="og:type" content="article">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/32x32.png">
-  <style>
-    :root {
-      --bg-primary: #0f1419;
-      --bg-secondary: #192734;
-      --bg-card: #22303c;
-      --accent: #1d9bf0;
-      --text-primary: #e7e9ea;
-      --text-secondary: #8b98a5;
-      --border: #38444d;
+  <meta property="og:url" content="https://electroncapture.app/vdo-ninja.html">
+  <meta property="og:title" content="Add VDO.Ninja guests to OBS | Electron Capture">
+  <meta property="og:description" content="Put a VDO.Ninja guest or scene in a frameless window, name it for OBS, set up multiple feeds and use microphone shortcuts.">
+  <meta property="og:image" content="https://electroncapture.app/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Electron Capture | A mountain sunset in a frameless capture window">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Add VDO.Ninja guests to OBS | Electron Capture">
+  <meta name="twitter:description" content="Put a VDO.Ninja guest or scene in a frameless window, name it for OBS, set up multiple feeds and use microphone shortcuts.">
+  <meta name="twitter:image" content="https://electroncapture.app/assets/share.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://electroncapture.app/vdo-ninja.html",
+    "description": "Put a VDO.Ninja guest or scene in a frameless window, name it for OBS, set up multiple feeds and use microphone shortcuts.",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Steve Seguin",
+      "url": "https://github.com/steveseguin"
+    },
+    "image": "https://electroncapture.app/assets/share.jpg",
+    "headline": "Add VDO.Ninja guests to OBS",
+    "mainEntityOfPage": "https://electroncapture.app/vdo-ninja.html",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Electron Capture",
+      "url": "https://electroncapture.app/"
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.7;
-    }
-    .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
-    header {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 20, 25, 0.95);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    nav { display: flex; justify-content: space-between; align-items: center; }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-    .logo img { width: 32px; height: 32px; border-radius: 6px; }
-    .back-link { color: var(--accent); text-decoration: none; }
-    .back-link:hover { text-decoration: underline; }
-    main { padding: 60px 0; }
-    h1 { font-size: 2.5rem; margin-bottom: 16px; }
-    .subtitle { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px; }
-    h2 { font-size: 1.5rem; margin: 40px 0 16px; padding-top: 20px; border-top: 1px solid var(--border); }
-    h2:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
-    h3 { font-size: 1.2rem; margin: 24px 0 12px; color: var(--text-primary); }
-    p { margin-bottom: 16px; color: var(--text-secondary); }
-    ul, ol { margin: 16px 0 16px 24px; color: var(--text-secondary); }
-    li { margin-bottom: 8px; }
-    code {
-      background: var(--bg-card);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 0.9em;
-    }
-    pre {
-      background: var(--bg-card);
-      padding: 16px;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 16px 0;
-      border: 1px solid var(--border);
-    }
-    pre code { padding: 0; background: none; }
-    a { color: var(--accent); }
-    .note {
-      background: rgba(29, 155, 240, 0.1);
-      border-left: 3px solid var(--accent);
-      padding: 16px;
-      margin: 20px 0;
-      border-radius: 0 8px 8px 0;
-    }
-    .note p { margin: 0; }
-    footer {
-      padding: 40px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--text-secondary);
-    }
-  </style>
+  }
+  </script>
+  <script src="site.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
-    <div class="container">
-      <nav>
-        <a href="index.html" class="logo">
-          <img src="assets/icons/32x32.png" alt="Electron Capture">
-          Electron Capture
-        </a>
-        <a href="index.html" class="back-link">&larr; Back to Home</a>
-      </nav>
-    </div>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html"><img src="assets/icons/256x256.png" alt="" width="34" height="34">Electron Capture</a>
+      <a href="index.html#guides">Guides</a>
+      <a class="wide" href="command-line.html">Command line</a>
+      <a class="wide" href="https://github.com/steveseguin/electroncapture"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.2-1.6-1-2 3.1-.3 6-1.5 6-6 0-1.3-.5-2.4-1.4-3.3.4-1.1.4-2.7-.1-3.7-1.7 0-3 .8-4 1.4a12 12 0 0 0-5 0C8.5 3.8 7 3 5.5 3c-.5 1-.5 2.6-.1 3.7C4.5 7.6 4 8.7 4 10c0 4.5 2.9 5.7 6 6-.7.5-1.5 1-1.5 2"/></svg>GitHub</a>
+      <a class="nav-download" href="index.html#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download</a>
+    </nav>
   </header>
-
-  <main>
-    <div class="container">
-      <h1>VDO.Ninja Integration</h1>
-      <p class="subtitle">Optimize your VDO.Ninja streaming setup with Electron Capture.</p>
-
-      <h2>Why Use Electron Capture with VDO.Ninja?</h2>
-      <p>Electron Capture was originally built for VDO.Ninja and offers several advantages over OBS Browser Source:</p>
-      <ul>
-        <li>No video smearing or desync issues</li>
-        <li>Lower CPU usage with hardware encoding</li>
-        <li>Auto-select screens without user prompts</li>
-        <li>Global hotkeys for muting (CTRL+M)</li>
-        <li>Latest Chromium with cutting-edge WebRTC features</li>
-        <li>Won't crash if OBS crashes</li>
-      </ul>
-
-      <h2>Basic VDO.Ninja Setup</h2>
-      <h3>View a Guest</h3>
-      <pre><code>elecap.exe --width=1920 --height=1080 --url="https://vdo.ninja/?view=abc123&scene" --title="Guest 1"</code></pre>
-
-      <h3>View Multiple Guests</h3>
-      <pre><code># Scene link with all guests
-elecap.exe --url="https://vdo.ninja/?scene&room=myroom" --title="All Guests"
-
-# Individual guest windows
-elecap.exe -w 640 -h 360 -x 0 -y 0 --url="https://vdo.ninja/?view=guest1&room=myroom" -t="Guest 1"
-elecap.exe -w 640 -h 360 -x 640 -y 0 --url="https://vdo.ninja/?view=guest2&room=myroom" -t="Guest 2"</code></pre>
-
-      <h2>Screen Sharing with VDO.Ninja</h2>
-      <p>Auto-start screen sharing without user interaction:</p>
-      <pre><code># Share primary display
-elecap.exe --node 1 --url="https://vdo.ninja/?push=mystream&ss=1&autostart"
-
-# Share a specific window
-elecap.exe --node 1 --url="https://vdo.ninja/?push=mystream&ss=Discord&autostart"</code></pre>
-
-      <h2>Global Hotkeys</h2>
-      <p>With elevated privileges enabled, Electron Capture supports global hotkeys:</p>
-      <ul>
-        <li><strong>CTRL+M</strong> - Mute/unmute microphone</li>
-        <li>Custom hotkeys can be set in VDO.Ninja Settings &gt; User &gt; Global Hotkey</li>
-      </ul>
-
-      <h2>Clean Video Output</h2>
-      <p>For YouTube, Twitch, and other sites, Electron Capture can show just the video without overlays:</p>
+  <main id="main" class="wrap guide">
+    <aside>
+      <h2>Guides</h2>
+      <nav aria-label="Guides">
+        <a href="getting-started.html">Get started with OBS</a>
+        <a href="command-line.html">Command line</a>
+        <a href="audio-setup.html">Audio routing</a>
+        <a href="vdo-ninja.html" aria-current="page">VDO.Ninja guests</a>
+        <a href="screen-sharing.html">Screen sharing</a>
+        <a href="advanced-features.html">WebRTC controls</a>
+      </nav>
+    </aside>
+    <article>
+      <h1>Add VDO.Ninja guests to OBS</h1>
+      <p>Use a separate window for each guest you want to position in OBS, or open a room scene for a single combined view.</p>
+      <h2 id="guest">Bring in a guest</h2>
       <ol>
-        <li>Right-click on the page</li>
-        <li>Select <strong>Clean Video Output</strong></li>
-        <li>The video fills the entire window</li>
+        <li>Copy the guest's view link from VDO.Ninja. Use the link intended for viewing the feed.</li>
+        <li>Right-click Electron Capture, select <strong>Edit URL</strong> and paste the link.</li>
+        <li>Choose <strong>Edit Window Title</strong> and enter the guest's name. Set the size under <strong>Resize window</strong>.</li>
+        <li><a href="getting-started.html#obs">Add the window in OBS</a> and check <a href="audio-setup.html">audio levels</a>.</li>
       </ol>
-
-      <div class="note">
-        <p><strong>Bonus:</strong> YouTube videos get automatic ad-skipping!</p>
-      </div>
-
-      <h2>Recommended URL Parameters</h2>
-      <ul>
-        <li><code>&scene</code> - Optimized for OBS window capture</li>
-        <li><code>&codec=h264</code> - Force H.264 codec</li>
-        <li><code>&bitrate=6000</code> - Set target bitrate (kbps)</li>
-        <li><code>&quality=2</code> - Higher quality setting</li>
-        <li><code>&nocursor</code> - Hide cursor in browser</li>
-      </ul>
-
-      <h2>Automation Cheat Sheet</h2>
-      <p>For complete automation workflows with VDO.Ninja, see the <a href="https://github.com/steveseguin/vdo.ninja/blob/quickstart/automation/cheatsheet_obsn_automation.md">VDO.Ninja Automation Cheat Sheet</a>.</p>
-
-      <h2>Video Tutorial</h2>
-      <p>Watch the official video guide: <a href="https://youtu.be/mZ7X7WvRcRA">How to Use Electron Capture with VDO.Ninja</a></p>
-    </div>
+      <h2 id="multiple">Set up multiple guests</h2>
+      <p>Open another window for each guest and use a different title for each source. For a recurring show, use a <a href="command-line.html#batch">batch file</a>. Replace <code>guest1</code> with the actual stream ID.</p>
+      <pre><code>elecap.exe --url="https://vdo.ninja/?view=guest1&amp;scene" --title="Guest 1" --width=1920 --height=1080</code></pre>
+      <p>For a combined view, paste the scene link from the director's room controls into one window.</p>
+      <h2 id="shortcuts">Use shortcuts</h2>
+      <p><kbd>Ctrl + M</kbd> toggles the microphone on a connected VDO.Ninja page. <kbd>Ctrl + Shift + Alt + R</kbd> reloads the page. On macOS use Command in place of Ctrl. When several windows share a global shortcut, the most recently registered window receives it.</p>
+      <p>Use <kbd>Alt + Enter</kbd> on the focused capture to toggle fullscreen. For a player with extra controls, try <strong>Clean Video Output</strong> in the right-click menu.</p>
+      <h2 id="more">More workflows</h2>
+      <p>Watch the <a href="https://youtu.be/mZ7X7WvRcRA">video walkthrough</a>, <a href="screen-sharing.html">send a screen share</a> or use the <a href="https://github.com/steveseguin/vdo.ninja/blob/quickstart/automation/cheatsheet_obsn_automation.md">VDO.Ninja automation guide</a>.</p>
+    </article>
   </main>
-
   <footer>
-    <div class="container">
-      <p><a href="https://github.com/steveseguin/electroncapture">GitHub</a> &middot; <a href="https://vdo.ninja">VDO.Ninja</a></p>
+    <div class="wrap">
+      <span>Electron Capture by <a href="https://github.com/steveseguin">Steve Seguin</a></span>
+      <a href="https://github.com/steveseguin/electroncapture">Source code</a>
+      <a href="https://github.com/steveseguin/electroncapture/releases">Releases</a>
+      <a href="https://github.com/steveseguin/electroncapture/issues">Support</a>
+      <a href="https://github.com/steveseguin/electroncapture/blob/master/PRIVACY.md">Privacy</a>
     </div>
   </footer>
 </body>

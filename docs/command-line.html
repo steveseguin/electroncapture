@@ -1,193 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Command Line Usage - Electron Capture</title>
-  <meta name="description" content="Complete reference for Electron Capture CLI parameters. Control window size, position, transparency, and more via command line or batch files.">
-  <meta name="robots" content="index, follow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command line options and examples | Electron Capture</title>
+  <meta name="description" content="Launch Electron Capture from a shortcut or script. Copy commands for window size, position, always-on-top overlays, named windows and VDO.Ninja deep links.">
+  <meta name="theme-color" content="#0c111b">
   <link rel="canonical" href="https://electroncapture.app/command-line.html">
-  <meta property="og:title" content="Command Line Usage - Electron Capture">
-  <meta property="og:description" content="Complete reference for Electron Capture CLI parameters and automation.">
-  <meta property="og:url" content="https://electroncapture.app/command-line.html">
+  <link rel="icon" href="assets/icons/32x32.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/256x256.png">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="Electron Capture">
   <meta property="og:type" content="article">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/32x32.png">
-  <style>
-    :root {
-      --bg-primary: #0f1419;
-      --bg-secondary: #192734;
-      --bg-card: #22303c;
-      --accent: #1d9bf0;
-      --text-primary: #e7e9ea;
-      --text-secondary: #8b98a5;
-      --border: #38444d;
+  <meta property="og:url" content="https://electroncapture.app/command-line.html">
+  <meta property="og:title" content="Command line options and examples | Electron Capture">
+  <meta property="og:description" content="Launch Electron Capture from a shortcut or script. Copy commands for window size, position, always-on-top overlays, named windows and VDO.Ninja deep links.">
+  <meta property="og:image" content="https://electroncapture.app/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Electron Capture | A mountain sunset in a frameless capture window">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Command line options and examples | Electron Capture">
+  <meta name="twitter:description" content="Launch Electron Capture from a shortcut or script. Copy commands for window size, position, always-on-top overlays, named windows and VDO.Ninja deep links.">
+  <meta name="twitter:image" content="https://electroncapture.app/assets/share.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://electroncapture.app/command-line.html",
+    "description": "Launch Electron Capture from a shortcut or script. Copy commands for window size, position, always-on-top overlays, named windows and VDO.Ninja deep links.",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Steve Seguin",
+      "url": "https://github.com/steveseguin"
+    },
+    "image": "https://electroncapture.app/assets/share.jpg",
+    "headline": "Command line options",
+    "mainEntityOfPage": "https://electroncapture.app/command-line.html",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Electron Capture",
+      "url": "https://electroncapture.app/"
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.7;
-    }
-    .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
-    header {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 20, 25, 0.95);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    nav { display: flex; justify-content: space-between; align-items: center; }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-    .logo img { width: 32px; height: 32px; border-radius: 6px; }
-    .back-link { color: var(--accent); text-decoration: none; }
-    .back-link:hover { text-decoration: underline; }
-    main { padding: 60px 0; }
-    h1 { font-size: 2.5rem; margin-bottom: 16px; }
-    .subtitle { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px; }
-    h2 { font-size: 1.5rem; margin: 40px 0 16px; padding-top: 20px; border-top: 1px solid var(--border); }
-    h2:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
-    p { margin-bottom: 16px; color: var(--text-secondary); }
-    code {
-      background: var(--bg-card);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 0.9em;
-    }
-    pre {
-      background: var(--bg-card);
-      padding: 16px;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 16px 0;
-      border: 1px solid var(--border);
-    }
-    pre code { padding: 0; background: none; }
-    a { color: var(--accent); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 20px 0;
-      font-size: 0.9rem;
-    }
-    th, td {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th { background: var(--bg-secondary); font-weight: 600; }
-    td { color: var(--text-secondary); }
-    td code { font-size: 0.85em; }
-    footer {
-      padding: 40px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--text-secondary);
-    }
-  </style>
+  }
+  </script>
+  <script src="site.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
-    <div class="container">
-      <nav>
-        <a href="index.html" class="logo">
-          <img src="assets/icons/32x32.png" alt="Electron Capture">
-          Electron Capture
-        </a>
-        <a href="index.html" class="back-link">&larr; Back to Home</a>
-      </nav>
-    </div>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html"><img src="assets/icons/256x256.png" alt="" width="34" height="34">Electron Capture</a>
+      <a href="index.html#guides">Guides</a>
+      <a class="wide" href="command-line.html">Command line</a>
+      <a class="wide" href="https://github.com/steveseguin/electroncapture"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.2-1.6-1-2 3.1-.3 6-1.5 6-6 0-1.3-.5-2.4-1.4-3.3.4-1.1.4-2.7-.1-3.7-1.7 0-3 .8-4 1.4a12 12 0 0 0-5 0C8.5 3.8 7 3 5.5 3c-.5 1-.5 2.6-.1 3.7C4.5 7.6 4 8.7 4 10c0 4.5 2.9 5.7 6 6-.7.5-1.5 1-1.5 2"/></svg>GitHub</a>
+      <a class="nav-download" href="index.html#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download</a>
+    </nav>
   </header>
-
-  <main>
-    <div class="container">
-      <h1>Command Line Usage</h1>
-      <p class="subtitle">Master CLI parameters for automated workflows and batch scripts.</p>
-
-      <h2>Basic Syntax</h2>
-      <pre><code>elecap.exe --width=1280 --height=720 --url="https://vdo.ninja/electron" --title="My Window"</code></pre>
-      <p>Use the portable version (<code>elecap.exe</code>) for command-line usage. The installer version is better for GUI use.</p>
-
-      <h2>Common Parameters</h2>
+  <main id="main" class="wrap guide">
+    <aside>
+      <h2>Guides</h2>
+      <nav aria-label="Guides">
+        <a href="getting-started.html">Get started with OBS</a>
+        <a href="command-line.html" aria-current="page">Command line</a>
+        <a href="audio-setup.html">Audio routing</a>
+        <a href="vdo-ninja.html">VDO.Ninja guests</a>
+        <a href="screen-sharing.html">Screen sharing</a>
+        <a href="advanced-features.html">WebRTC controls</a>
+      </nav>
+    </aside>
+    <article>
+      <h1>Command line options</h1>
+      <p>Save a command in a shortcut or script to reopen a page at the same size and position.</p>
+      <h2 id="examples">Open a named window</h2>
+      <p>Run this in Command Prompt from the folder containing <code>elecap.exe</code>. Replace the example URL with your own. Keep the quotes around URLs that contain an ampersand.</p>
+      <pre><code>elecap.exe --url="https://vdo.ninja/?view=guest1&amp;scene" --title="Guest 1" --windowName=guest1 --width=1280 --height=720</code></pre>
+      <p>The title identifies the window in OBS. The name lets the running app reuse that window when the next command has the same name and compatible settings. Omit the name to open separate windows.</p>
+      <p>On Linux, substitute your executable or AppImage path. On macOS, use the executable inside the app bundle.</p>
+      <h2 id="options">Window and display</h2>
       <table>
-        <thead>
-          <tr><th>Parameter</th><th>Alias</th><th>Description</th><th>Example</th></tr>
-        </thead>
+        <thead><tr><th>Option</th><th>Use</th></tr></thead>
         <tbody>
-          <tr><td><code>--width</code></td><td><code>-w</code></td><td>Window width in pixels</td><td><code>1920</code></td></tr>
-          <tr><td><code>--height</code></td><td><code>-h</code></td><td>Window height in pixels</td><td><code>1080</code></td></tr>
-          <tr><td><code>--url</code></td><td><code>-u</code></td><td>URL to load</td><td><code>"https://vdo.ninja/"</code></td></tr>
-          <tr><td><code>--title</code></td><td><code>-t</code></td><td>Window title (for OBS)</td><td><code>"Guest 1"</code></td></tr>
-          <tr><td><code>--x</code></td><td></td><td>X position</td><td><code>100</code></td></tr>
-          <tr><td><code>--y</code></td><td></td><td>Y position</td><td><code>100</code></td></tr>
-          <tr><td><code>--pin</code></td><td><code>-p</code></td><td>Always on top</td><td></td></tr>
-          <tr><td><code>--node</code></td><td><code>-n</code></td><td>Enable elevated privileges</td><td><code>1</code></td></tr>
-          <tr><td><code>--fullscreen</code></td><td><code>-f</code></td><td>Start in fullscreen</td><td></td></tr>
-          <tr><td><code>--minimized</code></td><td><code>--min</code></td><td>Start minimized</td><td></td></tr>
-          <tr><td><code>--monitor</code></td><td><code>-m</code></td><td>Monitor index (0-based)</td><td><code>1</code></td></tr>
+          <tr><td><code>--url</code> / <code>-u</code></td><td>Page to load.</td></tr>
+          <tr><td><code>--title</code> / <code>-t</code></td><td>Window title shown in capture tools.</td></tr>
+          <tr><td><code>--windowName</code></td><td>Reuse a named window. Use a name such as <code>guest1</code>.</td></tr>
+          <tr><td><code>--width</code> / <code>-w</code><br><code>--height</code> / <code>-h</code></td><td>Width and height in physical pixels. Large windows scale down to fit the display.</td></tr>
+          <tr><td><code>--x</code>, <code>--y</code></td><td>Position in pixels. Zero is valid. Use <code>-1</code> for automatic placement.</td></tr>
+          <tr><td><code>--monitor</code> / <code>-m</code></td><td>Display index starting at 0. For explicit monitor placement use 2.23.6 or later and omit X and Y.</td></tr>
+          <tr><td><code>--pin</code> / <code>-p</code></td><td>Keep the window on top. Use <code>--no-pin</code> to turn it off.</td></tr>
+          <tr><td><code>--fullscreen</code> / <code>-f</code></td><td>Open fullscreen. Press <kbd>Alt + Enter</kbd> to toggle.</td></tr>
+          <tr><td><code>--minimized</code></td><td>Start minimized.</td></tr>
+          <tr><td><code>--multiinstance</code></td><td>Launch a separate app process.</td></tr>
         </tbody>
       </table>
-
-      <h2>Appearance Parameters</h2>
-      <table>
-        <thead>
-          <tr><th>Parameter</th><th>Alias</th><th>Description</th><th>Example</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>--chroma</code></td><td><code>--color</code></td><td>Background color (hex)</td><td><code>"0F0"</code> or <code>"0000"</code></td></tr>
-          <tr><td><code>--hidecursor</code></td><td><code>-hc</code></td><td>Hide mouse cursor</td><td></td></tr>
-          <tr><td><code>--unclickable</code></td><td><code>--uc</code></td><td>Click-through mode</td><td></td></tr>
-          <tr><td><code>--hwa</code></td><td><code>-a</code></td><td>Hardware acceleration</td><td><code>--hwa=false</code> to disable</td></tr>
-        </tbody>
-      </table>
-
-      <p>For boolean options, use explicit values such as <code>--hwa=false</code>, or <code>--no-hwa</code>. A separate value in <code>--hwa 0</code> does not disable hardware acceleration.</p>
-      <p><code>--node</code> enables Node integration for the loaded page. It does not request Windows administrator privileges.</p>
-
-      <h2>Custom Build Parameters (Windows Only)</h2>
-      <table>
-        <thead>
-          <tr><th>Parameter</th><th>Alias</th><th>Description</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>--disableAdaptiveScaling</code></td><td><code>--noScaling</code></td><td>Lock resolution + framerate</td></tr>
-          <tr><td><code>--lockResolution</code></td><td><code>--lockRes</code></td><td>Lock resolution only</td></tr>
-          <tr><td><code>--lockFramerate</code></td><td><code>--lockFps</code></td><td>Lock framerate only</td></tr>
-          <tr><td><code>--hideCursorCapture</code></td><td><code>--noCursor</code></td><td>Hide cursor in screen capture</td></tr>
-          <tr><td><code>--playoutDelay</code></td><td><code>--bufferDelay</code></td><td>Buffer delay in seconds (0-600)</td></tr>
-        </tbody>
-      </table>
-
-      <h2>Batch File Example</h2>
-      <p>Launch multiple instances for a multi-guest setup:</p>
-      <pre><code>start elecap.exe -w 640 -h 360 -x 0 -y 0 -u="https://vdo.ninja/?view=guest1&room=myroom" -t="Guest 1" -p
+      <h2 id="overlay">Pin a click-through overlay</h2>
+      <pre><code>elecap.exe --url="https://example.com/" --pin --unclickable --hidecursor --width=640 --height=360</code></pre>
+      <p>Replace the URL with your overlay. Press <kbd>Ctrl + Shift + Alt + X</kbd> to restore clicks. <code>--hidecursor</code> hides the pointer over the page. <code>--chroma=00ff00</code> sets a green page background where the page allows it.</p>
+      <h2 id="batch">Open two guest windows</h2>
+      <p>Save the following as a Windows batch file in the portable app folder. Change the guest IDs first.</p>
+      <pre><code>start "" elecap.exe -w 640 -h 360 -x 0 -y 0 --url="https://vdo.ninja/?view=guest1" --title="Guest 1"
 timeout /T 1
-start elecap.exe -w 640 -h 360 -x 640 -y 0 -u="https://vdo.ninja/?view=guest2&room=myroom" -t="Guest 2" -p
-timeout /T 1
-start elecap.exe -w 640 -h 360 -x 0 -y 360 -u="https://vdo.ninja/?view=guest3&room=myroom" -t="Guest 3" -p
-timeout /T 1
-start elecap.exe -w 640 -h 360 -x 640 -y 360 -u="https://vdo.ninja/?view=guest4&room=myroom" -t="Guest 4" -p</code></pre>
-
-      <h2>Deep Linking</h2>
-      <p>You can launch Electron Capture from web links using the <code>electroncapture://</code> protocol:</p>
-      <pre><code>electroncapture://vdo.ninja/?view=abc123</code></pre>
-      <p>Visit <a href="https://vdo.ninja/electroncapture">vdo.ninja/electroncapture</a> to generate custom deep links with parameters.</p>
-    </div>
+start "" elecap.exe -w 640 -h 360 -x 640 -y 0 --url="https://vdo.ninja/?view=guest2" --title="Guest 2"</code></pre>
+      <h2 id="deep-links">Deep links</h2>
+      <p>After running the installed app, use an <code>electroncapture://</code> link to open a page. Windows portable builds from 2.23.3 onward skip protocol registration.</p>
+      <pre><code>electroncapture://vdo.ninja/?view=guest1&amp;w=1280&amp;h=720&amp;title=Guest%201</code></pre>
+      <p>Use the <a href="https://vdo.ninja/electroncapture">deep link builder</a> for more options.</p>
+      <h2 id="advanced">More options</h2>
+      <p><code>--node</code> gives the page access to Node.js. Only use it on pages you trust for features such as <a href="screen-sharing.html">screen sharing</a>. For video settings see <a href="advanced-features.html">WebRTC controls</a>. Run <code>elecap.exe --help</code> for the full option list.</p>
+    </article>
   </main>
-
   <footer>
-    <div class="container">
-      <p><a href="https://github.com/steveseguin/electroncapture">GitHub</a> &middot; <a href="https://github.com/steveseguin/electroncapture#readme">Full Documentation</a></p>
+    <div class="wrap">
+      <span>Electron Capture by <a href="https://github.com/steveseguin">Steve Seguin</a></span>
+      <a href="https://github.com/steveseguin/electroncapture">Source code</a>
+      <a href="https://github.com/steveseguin/electroncapture/releases">Releases</a>
+      <a href="https://github.com/steveseguin/electroncapture/issues">Support</a>
+      <a href="https://github.com/steveseguin/electroncapture/blob/master/PRIVACY.md">Privacy</a>
     </div>
   </footer>
 </body>

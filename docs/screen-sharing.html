@@ -1,184 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Screen Sharing - Electron Capture</title>
-  <meta name="description" content="Auto-select screens and windows without prompts. Capture games, apps, and displays with elevated privileges in Electron Capture.">
-  <meta name="robots" content="index, follow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Share a screen or app in VDO.Ninja | Electron Capture</title>
+  <meta name="description" content="Share a display or a specific window from Electron Capture into VDO.Ninja. Choose the source by number or name and control the cursor.">
+  <meta name="theme-color" content="#0c111b">
   <link rel="canonical" href="https://electroncapture.app/screen-sharing.html">
-  <meta property="og:title" content="Screen Sharing - Electron Capture">
-  <meta property="og:description" content="Auto-select screens and windows without prompts using elevated privileges.">
-  <meta property="og:url" content="https://electroncapture.app/screen-sharing.html">
+  <link rel="icon" href="assets/icons/32x32.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/256x256.png">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="Electron Capture">
   <meta property="og:type" content="article">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/32x32.png">
-  <style>
-    :root {
-      --bg-primary: #0f1419;
-      --bg-secondary: #192734;
-      --bg-card: #22303c;
-      --accent: #1d9bf0;
-      --text-primary: #e7e9ea;
-      --text-secondary: #8b98a5;
-      --border: #38444d;
-      --warning: #f59e0b;
+  <meta property="og:url" content="https://electroncapture.app/screen-sharing.html">
+  <meta property="og:title" content="Share a screen or app in VDO.Ninja | Electron Capture">
+  <meta property="og:description" content="Share a display or a specific window from Electron Capture into VDO.Ninja. Choose the source by number or name and control the cursor.">
+  <meta property="og:image" content="https://electroncapture.app/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Electron Capture | A mountain sunset in a frameless capture window">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Share a screen or app in VDO.Ninja | Electron Capture">
+  <meta name="twitter:description" content="Share a display or a specific window from Electron Capture into VDO.Ninja. Choose the source by number or name and control the cursor.">
+  <meta name="twitter:image" content="https://electroncapture.app/assets/share.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://electroncapture.app/screen-sharing.html",
+    "description": "Share a display or a specific window from Electron Capture into VDO.Ninja. Choose the source by number or name and control the cursor.",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Steve Seguin",
+      "url": "https://github.com/steveseguin"
+    },
+    "image": "https://electroncapture.app/assets/share.jpg",
+    "headline": "Share a screen or window",
+    "mainEntityOfPage": "https://electroncapture.app/screen-sharing.html",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Electron Capture",
+      "url": "https://electroncapture.app/"
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.7;
-    }
-    .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
-    header {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 20, 25, 0.95);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    nav { display: flex; justify-content: space-between; align-items: center; }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-    .logo img { width: 32px; height: 32px; border-radius: 6px; }
-    .back-link { color: var(--accent); text-decoration: none; }
-    .back-link:hover { text-decoration: underline; }
-    main { padding: 60px 0; }
-    h1 { font-size: 2.5rem; margin-bottom: 16px; }
-    .subtitle { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px; }
-    h2 { font-size: 1.5rem; margin: 40px 0 16px; padding-top: 20px; border-top: 1px solid var(--border); }
-    h2:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
-    p { margin-bottom: 16px; color: var(--text-secondary); }
-    ul, ol { margin: 16px 0 16px 24px; color: var(--text-secondary); }
-    li { margin-bottom: 8px; }
-    code {
-      background: var(--bg-card);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 0.9em;
-    }
-    pre {
-      background: var(--bg-card);
-      padding: 16px;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 16px 0;
-      border: 1px solid var(--border);
-    }
-    pre code { padding: 0; background: none; }
-    a { color: var(--accent); }
-    .note {
-      background: rgba(29, 155, 240, 0.1);
-      border-left: 3px solid var(--accent);
-      padding: 16px;
-      margin: 20px 0;
-      border-radius: 0 8px 8px 0;
-    }
-    .note p { margin: 0; }
-    .warning {
-      background: rgba(245, 158, 11, 0.1);
-      border-left: 3px solid var(--warning);
-      padding: 16px;
-      margin: 20px 0;
-      border-radius: 0 8px 8px 0;
-    }
-    .warning p { margin: 0; }
-    footer {
-      padding: 40px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--text-secondary);
-    }
-  </style>
+  }
+  </script>
+  <script src="site.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
-    <div class="container">
-      <nav>
-        <a href="index.html" class="logo">
-          <img src="assets/icons/32x32.png" alt="Electron Capture">
-          Electron Capture
-        </a>
-        <a href="index.html" class="back-link">&larr; Back to Home</a>
-      </nav>
-    </div>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html"><img src="assets/icons/256x256.png" alt="" width="34" height="34">Electron Capture</a>
+      <a href="index.html#guides">Guides</a>
+      <a class="wide" href="command-line.html">Command line</a>
+      <a class="wide" href="https://github.com/steveseguin/electroncapture"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.2-1.6-1-2 3.1-.3 6-1.5 6-6 0-1.3-.5-2.4-1.4-3.3.4-1.1.4-2.7-.1-3.7-1.7 0-3 .8-4 1.4a12 12 0 0 0-5 0C8.5 3.8 7 3 5.5 3c-.5 1-.5 2.6-.1 3.7C4.5 7.6 4 8.7 4 10c0 4.5 2.9 5.7 6 6-.7.5-1.5 1-1.5 2"/></svg>GitHub</a>
+      <a class="nav-download" href="index.html#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download</a>
+    </nav>
   </header>
-
-  <main>
-    <div class="container">
-      <h1>Screen Sharing</h1>
-      <p class="subtitle">Auto-select screens and windows without user prompts for automated workflows.</p>
-
-      <h2>Enabling Screen Share</h2>
-      <p>Screen sharing requires elevated privileges. Enable with:</p>
-      <pre><code>elecap.exe --node 1 --url="https://vdo.ninja/..."</code></pre>
-      <p>Or right-click in the app and select <strong>Elevate Privileges</strong> from the context menu.</p>
-
-      <div class="warning">
-        <p><strong>Security Note:</strong> Elevated privileges allow websites to access Node.js APIs. Only use with trusted sites like VDO.Ninja.</p>
-      </div>
-
-      <h2>Auto-Select Screens</h2>
-      <p>A unique feature of Electron Capture is auto-selecting screens without user interaction. Add <code>&ss=</code> to your VDO.Ninja URL:</p>
-
-      <h3>Select by Display Number</h3>
-      <pre><code># Select primary display
-elecap.exe --node 1 --url="https://vdo.ninja/?ss=1&autostart"
-
-# Select second display
-elecap.exe --node 1 --url="https://vdo.ninja/?ss=2&autostart"</code></pre>
-
-      <h3>Select by Window Name</h3>
-      <pre><code># Auto-select Discord window
-elecap.exe --node 1 --url="https://vdo.ninja/?ss=Discord&autostart"
-
-# Auto-select a game
-elecap.exe --node 1 --url="https://vdo.ninja/?ss=Minecraft&autostart"</code></pre>
-
-      <div class="note">
-        <p><strong>Tip:</strong> The window name matching is case-insensitive and matches partial names.</p>
-      </div>
-
-      <h2>Audio-Only Screen Share</h2>
-      <p>You can share only audio without video when screen sharing:</p>
-      <pre><code>elecap.exe --node 1 --url="https://vdo.ninja/?ss=1&autostart&novideo"</code></pre>
-
-      <h2>Cursor Suppression (Windows Custom Build)</h2>
-      <p>Hide the cursor from screen captures while keeping it visible locally:</p>
-      <pre><code>elecap.exe --node 1 --hideCursorCapture --url="https://vdo.ninja/?ss=1"</code></pre>
-      <p>Or use the JavaScript API:</p>
-      <pre><code>const stream = await navigator.mediaDevices.getDisplayMedia({
-  video: { cursor: 'never' }
-});</code></pre>
-
-      <h2>macOS Permissions</h2>
-      <p>On macOS 10.15 Catalina or later, you need to grant screen recording permission:</p>
-      <ol>
-        <li>Open <strong>System Preferences</strong> &gt; <strong>Security & Privacy</strong></li>
-        <li>Click the <strong>Privacy</strong> tab</li>
-        <li>Select <strong>Screen Recording</strong> in the left sidebar</li>
-        <li>Check the box next to <strong>Electron Capture</strong></li>
-      </ol>
-
-      <div class="note">
-        <p><strong>Note:</strong> Desktop audio capture is not supported on macOS due to Electron limitations.</p>
-      </div>
-    </div>
+  <main id="main" class="wrap guide">
+    <aside>
+      <h2>Guides</h2>
+      <nav aria-label="Guides">
+        <a href="getting-started.html">Get started with OBS</a>
+        <a href="command-line.html">Command line</a>
+        <a href="audio-setup.html">Audio routing</a>
+        <a href="vdo-ninja.html">VDO.Ninja guests</a>
+        <a href="screen-sharing.html" aria-current="page">Screen sharing</a>
+        <a href="advanced-features.html">WebRTC controls</a>
+      </nav>
+    </aside>
+    <article>
+      <h1>Share a screen or window</h1>
+      <p>Send a display or application to VDO.Ninja. To bring an incoming guest into OBS, follow the <a href="vdo-ninja.html">guest setup guide</a>.</p>
+      <h2 id="enable">Enable screen sharing</h2>
+      <p>Open a trusted VDO.Ninja page, right-click and select <strong>Elevate Privilege</strong>. Confirm the prompt and let the page reload. For a shortcut, use <code>--node</code> with the URL.</p>
+      <p class="note">This gives the loaded page access to Node.js on your computer. Use it only with pages you trust.</p>
+      <h2 id="display">Select a display</h2>
+      <p>VDO.Ninja's <code>ss</code> parameter selects the source to share. Display numbers start at 1. Check the selected source before adding <code>&amp;autostart</code>.</p>
+      <pre><code>elecap.exe --node --url="https://vdo.ninja/?ss=1"</code></pre>
+      <p>The <code>--monitor</code> app option controls where the capture window opens. Its index starts at 0.</p>
+      <h2 id="window">Select a window by name</h2>
+      <p>Open the app first. Replace <code>Discord</code> with a distinctive window title and confirm the preview. For spaces in a URL, use <code>%20</code>.</p>
+      <pre><code>elecap.exe --node --url="https://vdo.ninja/?ss=Discord"</code></pre>
+      <p>To send sound without video, add <code>&amp;novideo</code> and check the receiving end. See <a href="audio-setup.html#share">application audio</a> for routing options.</p>
+      <h2 id="cursor">Hide the shared pointer</h2>
+      <p>On custom Windows x64 builds, <code>--hideCursorCapture</code> requests a hidden pointer when the page has no explicit cursor setting. Use <code>--hidecursor</code> to hide the pointer over your local page.</p>
+      <pre><code>elecap.exe --node --hideCursorCapture --url="https://vdo.ninja/?ss=1"</code></pre>
+      <h2 id="mac">Allow capture on macOS</h2>
+      <p>Open System Settings, choose <strong>Privacy &amp; Security</strong> and find the screen recording controls. Allow Electron Capture and restart it if prompted.</p>
+    </article>
   </main>
-
   <footer>
-    <div class="container">
-      <p><a href="https://github.com/steveseguin/electroncapture">GitHub</a> &middot; <a href="https://github.com/steveseguin/electroncapture#readme">Full Documentation</a></p>
+    <div class="wrap">
+      <span>Electron Capture by <a href="https://github.com/steveseguin">Steve Seguin</a></span>
+      <a href="https://github.com/steveseguin/electroncapture">Source code</a>
+      <a href="https://github.com/steveseguin/electroncapture/releases">Releases</a>
+      <a href="https://github.com/steveseguin/electroncapture/issues">Support</a>
+      <a href="https://github.com/steveseguin/electroncapture/blob/master/PRIVACY.md">Privacy</a>
     </div>
   </footer>
 </body>

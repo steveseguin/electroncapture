@@ -1,199 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Audio Setup - Electron Capture</title>
-  <meta name="description" content="Capture audio directly from any Windows application with Electron Capture. No virtual audio cables needed. Also supports VB-Cable and VoiceMeeter routing.">
-  <meta name="robots" content="index, follow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Route window audio to OBS | Electron Capture</title>
+  <meta name="description" content="Choose an audio output for your capture, route sound to OBS, separate guest feeds and check for duplicate audio or system loopback.">
+  <meta name="theme-color" content="#0c111b">
   <link rel="canonical" href="https://electroncapture.app/audio-setup.html">
-  <meta property="og:title" content="Audio Setup - Electron Capture">
-  <meta property="og:description" content="Capture audio directly from any Windows application. No virtual cables needed.">
-  <meta property="og:url" content="https://electroncapture.app/audio-setup.html">
+  <link rel="icon" href="assets/icons/32x32.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/256x256.png">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="Electron Capture">
   <meta property="og:type" content="article">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/32x32.png">
-  <style>
-    :root {
-      --bg-primary: #0f1419;
-      --bg-secondary: #192734;
-      --bg-card: #22303c;
-      --accent: #1d9bf0;
-      --text-primary: #e7e9ea;
-      --text-secondary: #8b98a5;
-      --border: #38444d;
+  <meta property="og:url" content="https://electroncapture.app/audio-setup.html">
+  <meta property="og:title" content="Route window audio to OBS | Electron Capture">
+  <meta property="og:description" content="Choose an audio output for your capture, route sound to OBS, separate guest feeds and check for duplicate audio or system loopback.">
+  <meta property="og:image" content="https://electroncapture.app/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Electron Capture | A mountain sunset in a frameless capture window">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Route window audio to OBS | Electron Capture">
+  <meta name="twitter:description" content="Choose an audio output for your capture, route sound to OBS, separate guest feeds and check for duplicate audio or system loopback.">
+  <meta name="twitter:image" content="https://electroncapture.app/assets/share.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "url": "https://electroncapture.app/audio-setup.html",
+    "description": "Choose an audio output for your capture, route sound to OBS, separate guest feeds and check for duplicate audio or system loopback.",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Steve Seguin",
+      "url": "https://github.com/steveseguin"
+    },
+    "image": "https://electroncapture.app/assets/share.jpg",
+    "headline": "Route audio to OBS",
+    "mainEntityOfPage": "https://electroncapture.app/audio-setup.html",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Electron Capture",
+      "url": "https://electroncapture.app/"
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.7;
-    }
-    .container { max-width: 800px; margin: 0 auto; padding: 0 20px; }
-    header {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 20, 25, 0.95);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    nav { display: flex; justify-content: space-between; align-items: center; }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      text-decoration: none;
-    }
-    .logo img { width: 32px; height: 32px; border-radius: 6px; }
-    .back-link { color: var(--accent); text-decoration: none; }
-    .back-link:hover { text-decoration: underline; }
-    main { padding: 60px 0; }
-    h1 { font-size: 2.5rem; margin-bottom: 16px; }
-    .subtitle { color: var(--text-secondary); font-size: 1.1rem; margin-bottom: 40px; }
-    h2 { font-size: 1.5rem; margin: 40px 0 16px; padding-top: 20px; border-top: 1px solid var(--border); }
-    h2:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
-    h3 { font-size: 1.2rem; margin: 24px 0 12px; color: var(--text-primary); }
-    p { margin-bottom: 16px; color: var(--text-secondary); }
-    ul, ol { margin: 16px 0 16px 24px; color: var(--text-secondary); }
-    li { margin-bottom: 8px; }
-    code {
-      background: var(--bg-card);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 0.9em;
-    }
-    pre {
-      background: var(--bg-card);
-      padding: 16px;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 16px 0;
-      border: 1px solid var(--border);
-    }
-    pre code { padding: 0; background: none; }
-    a { color: var(--accent); }
-    .note {
-      background: rgba(29, 155, 240, 0.1);
-      border-left: 3px solid var(--accent);
-      padding: 16px;
-      margin: 20px 0;
-      border-radius: 0 8px 8px 0;
-    }
-    .note p { margin: 0; }
-    footer {
-      padding: 40px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--text-secondary);
-    }
-  </style>
+  }
+  </script>
+  <script src="site.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
-    <div class="container">
-      <nav>
-        <a href="index.html" class="logo">
-          <img src="assets/icons/32x32.png" alt="Electron Capture">
-          Electron Capture
-        </a>
-        <a href="index.html" class="back-link">&larr; Back to Home</a>
-      </nav>
-    </div>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="index.html"><img src="assets/icons/256x256.png" alt="" width="34" height="34">Electron Capture</a>
+      <a href="index.html#guides">Guides</a>
+      <a class="wide" href="command-line.html">Command line</a>
+      <a class="wide" href="https://github.com/steveseguin/electroncapture"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4c0-1-.2-1.6-1-2 3.1-.3 6-1.5 6-6 0-1.3-.5-2.4-1.4-3.3.4-1.1.4-2.7-.1-3.7-1.7 0-3 .8-4 1.4a12 12 0 0 0-5 0C8.5 3.8 7 3 5.5 3c-.5 1-.5 2.6-.1 3.7C4.5 7.6 4 8.7 4 10c0 4.5 2.9 5.7 6 6-.7.5-1.5 1-1.5 2"/></svg>GitHub</a>
+      <a class="nav-download" href="index.html#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download</a>
+    </nav>
   </header>
-
-  <main>
-    <div class="container">
-      <h1>Audio Setup</h1>
-      <p class="subtitle">Capture application audio directly or route via virtual audio cables.</p>
-
-      <h2>Application Audio Capture (Windows)</h2>
-      <div class="note">
-        <p><strong>Recommended:</strong> Electron Capture can capture audio directly from any application - no virtual audio cables needed!</p>
-      </div>
-      <p>When screen sharing or window capturing with elevated privileges, Electron Capture can capture audio directly from the selected application. This is the simplest method and works without any additional software.</p>
+  <main id="main" class="wrap guide">
+    <aside>
+      <h2>Guides</h2>
+      <nav aria-label="Guides">
+        <a href="getting-started.html">Get started with OBS</a>
+        <a href="command-line.html">Command line</a>
+        <a href="audio-setup.html" aria-current="page">Audio routing</a>
+        <a href="vdo-ninja.html">VDO.Ninja guests</a>
+        <a href="screen-sharing.html">Screen sharing</a>
+        <a href="advanced-features.html">WebRTC controls</a>
+      </nav>
+    </aside>
+    <article>
+      <h1>Route audio to OBS</h1>
+      <p>Choose one path for each guest. Play the page and check the OBS mixer before you go live.</p>
+      <h2 id="obs">Capture playback in OBS</h2>
+      <p>On Windows, if your OBS window source offers audio capture, enable it and check the meter. You can also add an <strong>Application Audio Capture</strong> source and select your Electron Capture window.</p>
+      <p>For an echo or doubled sound, mute the duplicate path in OBS. Check whether Desktop Audio is already picking up the guest.</p>
+      <h2 id="output">Choose an output device</h2>
       <ol>
-        <li>Right-click and select <strong>Elevate Privileges</strong></li>
-        <li>Start a screen share or window capture via VDO.Ninja</li>
-        <li>Select the application you want to capture</li>
-        <li>Audio from that application is automatically included in the stream</li>
+        <li>Start playback. Right-click the page and open <strong>Change media device</strong>.</li>
+        <li>Select <strong>Change audio destination</strong> and choose your speakers, headphones or virtual cable. To change just one player, right-click that video or audio element and choose the option for that element.</li>
+        <li>If the device list is missing names, allow microphone access when prompted and open the menu again.</li>
       </ol>
-      <p>This uses Windows Audio Session API (WASAPI) loopback capture to grab audio from specific processes.</p>
-
-      <h2>Virtual Audio Cables (Alternative)</h2>
-      <p>If you need to route audio from Electron Capture into OBS or other applications as a separate audio source, virtual audio cables give you independent volume control and the ability to apply filters.</p>
-
-      <h2>Recommended Software</h2>
-
-      <h3>Windows</h3>
-      <ul>
-        <li><a href="https://www.vb-audio.com/Cable/">VB-Cable</a> (free/donationware) - Simple, one virtual cable</li>
-        <li><a href="https://vac.muzychenko.net/">Virtual Audio Cable (VAC)</a> (paid) - Multiple cables, more features</li>
-      </ul>
-
-      <h3>macOS</h3>
-      <ul>
-        <li><a href="https://existential.audio/blackhole/">BlackHole</a> (free) - Open source, 2 or 16 channels</li>
-        <li><a href="https://rogueamoeba.com/loopback/">Loopback</a> (paid) - Professional-grade, excellent UI</li>
-      </ul>
-
-      <h2>Changing Audio Output Device</h2>
-      <p>To route audio to a virtual cable:</p>
-      <ol>
-        <li>Right-click in the Electron Capture window</li>
-        <li>Select <strong>Change media device &gt; Change audio destination</strong></li>
-        <li>Choose your virtual audio cable from the list</li>
-      </ol>
-
-      <div class="note">
-        <p><strong>Note:</strong> This menu is available without Node integration. Device availability depends on the page and platform; listing devices may request microphone access to obtain device labels.</p>
-      </div>
-
-      <h2>Capturing in OBS</h2>
-      <p>Once audio is routed to a virtual cable:</p>
-      <ol>
-        <li>In OBS, add an <strong>Audio Input Capture</strong> source</li>
-        <li>Select your virtual audio cable as the device</li>
-        <li>Audio from Electron Capture now appears as a separate track</li>
-      </ol>
-
-      <h3>Alternative: Application Audio Capture</h3>
-      <p>Newer versions of OBS can capture application audio directly without virtual cables:</p>
-      <ol>
-        <li>Add an <strong>Application Audio Capture</strong> source</li>
-        <li>Select <strong>Electron Capture</strong> from the application list</li>
-      </ol>
-
-      <h2>Split Audio/Video Capture</h2>
-      <p>You can capture video with Electron Capture and audio with OBS Browser Source:</p>
-      <pre><code># Electron Capture - video only
-elecap.exe --url="https://vdo.ninja/?view=abc123&noaudio"
-
-# OBS Browser Source - audio only
-https://vdo.ninja/?view=abc123&novideo</code></pre>
-
-      <div class="note">
-        <p><strong>Tip:</strong> This setup may have slight audio/video sync differences, but is usually unnoticeable.</p>
-      </div>
-
-      <h2>Multiple Audio Sources</h2>
-      <p>For productions with multiple guests, each Electron Capture window can output to a different virtual cable:</p>
-      <ul>
-        <li>Guest 1 &rarr; VB-Cable A &rarr; OBS Audio Track 1</li>
-        <li>Guest 2 &rarr; VB-Cable B &rarr; OBS Audio Track 2</li>
-        <li>Guest 3 &rarr; VB-Cable C &rarr; OBS Audio Track 3</li>
-      </ul>
-      <p>This gives you independent audio control and multi-track recording.</p>
-    </div>
+      <h2 id="separate">Separate guests with virtual cables</h2>
+      <p>For independent mixer faders, assign each guest window a different virtual cable. In OBS, add one <strong>Audio Input Capture</strong> source per cable. Select its recording end and label the mixer channel with the guest's name.</p>
+      <p>Options include <a href="https://vb-audio.com/Cable/">VB-CABLE</a> for Windows or macOS, <a href="https://vac.muzychenko.net/">Virtual Audio Cable</a> for Windows and <a href="https://existential.audio/blackhole/">BlackHole</a> or <a href="https://rogueamoeba.com/loopback/">Loopback</a> for macOS.</p>
+      <h2 id="share">Share application sound with VDO.Ninja</h2>
+      <p>When sending a <a href="screen-sharing.html">screen share</a> on Windows, select the application window and request audio. Builds with the native audio module can capture sound from the selected process.</p>
+      <p class="note">If process capture is unavailable, the app can fall back to system audio. Play another app briefly and check the receiving end before sharing. If you hear both apps, use a dedicated cable to isolate the source.</p>
+      <p>For professional audio interfaces on Windows x64, see <a href="https://github.com/steveseguin/electroncapture#asio-audio-capture-windows-only">ASIO setup</a>.</p>
+    </article>
   </main>
-
   <footer>
-    <div class="container">
-      <p><a href="https://github.com/steveseguin/electroncapture">GitHub</a> &middot; <a href="https://github.com/steveseguin/electroncapture#readme">Full Documentation</a></p>
+    <div class="wrap">
+      <span>Electron Capture by <a href="https://github.com/steveseguin">Steve Seguin</a></span>
+      <a href="https://github.com/steveseguin/electroncapture">Source code</a>
+      <a href="https://github.com/steveseguin/electroncapture/releases">Releases</a>
+      <a href="https://github.com/steveseguin/electroncapture/issues">Support</a>
+      <a href="https://github.com/steveseguin/electroncapture/blob/master/PRIVACY.md">Privacy</a>
     </div>
   </footer>
 </body>

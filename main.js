@@ -3124,6 +3124,14 @@ async function createWindow(args, reuse=false) {
 const contextMenuOptions = {
 	prepend: (defaultActions, params, browserWindow) => [
 		{
+			label: '✏️ Edit URL',
+			visible: true,
+			click: () => showWindowPrompt(browserWindow, prompt, () => ({
+				title: 'Edit the URL', label: 'URL:',
+				value: browserWindow.webContents.getURL(), inputAttrs: { type: 'url' }
+			}), r => runPageOperation(browserWindow, 'loadURL', formatURL(r)))
+		},
+		{
 			label: '🏠 Go to Homepage',
 			// Only show it when right-clicking text
 			visible: true,
@@ -3172,13 +3180,11 @@ const contextMenuOptions = {
 			}
 		},
 		{
-			label: '✖️ Open New Window',
-			// Only show it when right-clicking text
+			label: '➕ Open New Window',
 			visible: true,
 			click: () => {
-				var ver = app.getVersion();
-				var args = browserWindow.args;
-				args.url = "https://vdo.ninja/electron?version="+ver;
+				const args = { ...browserWindow.args, url: DEFAULT_URL, u: DEFAULT_URL };
+				delete args.windowName;
 				createWindow(args);
 			}
 		},
@@ -3492,15 +3498,6 @@ const contextMenuOptions = {
 					browserWindow.webContents.send('postMessage', {'record':true, 'params':params});
 				}
 			}
-		},
-		{
-			label: '✏️ Edit URL', 
-			// Only show it when right-clicking text
-			visible: true,
-			click: () => showWindowPrompt(browserWindow, prompt, () => ({
-				title: 'Edit the URL', label: 'URL:',
-				value: browserWindow.webContents.getURL(), inputAttrs: { type: 'url' }
-			}), r => runPageOperation(browserWindow, 'loadURL', formatURL(r)))
 		},
 		{
 			label: '🪟 IFrame Options',
