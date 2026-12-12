@@ -388,7 +388,7 @@
     "electron-squirrel-startup": "^1.0.1",
     "electron-unhandled": "4.0.1",
     "undici": "^7.30.5",
-    "yargs": "^17.7.3"
+    "yargs": "^18.2.1"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
