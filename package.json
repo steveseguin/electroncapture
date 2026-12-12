@@ -387,7 +387,7 @@
     "electron-prompt": "^1.7.0",
     "electron-squirrel-startup": "^1.0.1",
     "electron-unhandled": "4.0.1",
-    "undici": "^7.30.5",
+    "undici": "^8.14.1",
     "yargs": "^17.7.3"
   },
   "engines": {
