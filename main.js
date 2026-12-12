@@ -1132,6 +1132,10 @@ function createYargs(){
     type: "string",
 	default: null
   })
+  .option("windowName", {
+    describe: "Reuse a compatible window with this name. Omit to open a new window.",
+    type: "string"
+  })
   .option("class", {
     alias: ["app-id"],
     describe: "Set a distinct Linux Wayland app_id / X11 WM_CLASS. Implies --multiinstance on Linux.",
@@ -1834,10 +1838,11 @@ if (!allowMultipleInstances) {
 }
 
 
-function parseDeepLink(deepLinkUrl) {
+function parseDeepLink(deepLinkUrl, launchWindowName) {
 	console.log('Parsing deep link:', deepLinkUrl);
 	try {
-		const newArgs = { ...Argv };
+		// Only this launch or the link itself can select a window for reuse.
+		const newArgs = { ...Argv, windowName: launchWindowName };
 
 		deepLinkUrl = deepLinkUrl.replace("electroncapture://", "https://");
 		const url = new URL(deepLinkUrl);
@@ -2051,7 +2056,7 @@ if (process.platform === 'win32') {
   const deepLinkUrl = process.argv.find(arg => arg.startsWith('electroncapture://'));
   if (deepLinkUrl) {
     console.log('Found deep link in initial launch:', deepLinkUrl);
-    const args = parseDeepLink(deepLinkUrl);
+    const args = parseDeepLink(deepLinkUrl, Argv.windowName);
     if (args && args.url) {
         Argv = args; // Update initial arguments if valid
     }
@@ -3822,22 +3827,23 @@ app.on('second-instance', (event, commandLine, workingDirectory, argv2) => {
 		}
 	});
 	console.log('Existing windows at second-instance start:', windowSummaries);
+	const secondInstanceArgs = argv2 && typeof argv2 === 'object' ? argv2 : {};
     
     // Check for deep link first
     const deepLinkUrl = commandLine.find(arg => arg.startsWith('electroncapture://'));
     if (deepLinkUrl) {
         console.log('Processing deep link:', deepLinkUrl);
-        const args = parseDeepLink(deepLinkUrl);
+        const args = parseDeepLink(deepLinkUrl, secondInstanceArgs.windowName);
         if (args) {
             createWindow(args);
             return;
         }
     }
 
-	const secondInstanceArgs = argv2 && typeof argv2 === 'object' ? argv2 : {};
     const windowConfig = {
         ...Argv,  // Start with default arguments
         ...secondInstanceArgs, // Override with new arguments
+        windowName: secondInstanceArgs.windowName,
         width: secondInstanceArgs.w || secondInstanceArgs.width || Argv.width,
         height: secondInstanceArgs.h || secondInstanceArgs.height || Argv.height,
         x: typeof secondInstanceArgs.x !== 'undefined' ? secondInstanceArgs.x : Argv.x,
@@ -3853,7 +3859,7 @@ app.on('open-url', (event, url) => {
     event.preventDefault();
     console.log('Received open-url event:', url);
     if (url.startsWith('electroncapture://')) {
-        const args = parseDeepLink(url);
+        const args = parseDeepLink(url, app.isReady() ? undefined : Argv.windowName);
         if (args) {
             // Ensure app is ready before creating window
             if (app.isReady()) {

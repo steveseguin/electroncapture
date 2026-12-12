@@ -11,9 +11,9 @@ const scenarios = {
   shortSize: ['-w1280', '-h720'],
   explicitWidth: ['--width=1280'],
   explicitHeight: ['--height=720'],
-  explicitMonitor: ['--monitor=0', '--windowName=bounds'],
+  explicitMonitor: ['--monitor=0', '--windowName=3'],
   shortMonitor: ['-m1'],
-  deepLinkSize: [],
+  deepLinkSize: ['--windowName=initial'],
 };
 if (!process.versions.electron) {
   const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'elecap-bounds-runtime-'));
@@ -60,6 +60,8 @@ if (!process.versions.electron) {
           if (Date.now() > end) throw new Error('Timed out waiting for deep-link window');
           await new Promise(resolve => setTimeout(resolve, 25));
         }
+        assert.equal(win.windowName, null);
+        assert.equal(initial.windowName, 'initial');
       }
       report.bounds = win.getBounds();
       const displays = screen.getAllDisplays().sort((a, b) => a.id - b.id);
@@ -70,6 +72,7 @@ if (!process.versions.electron) {
       if (report.scenario === 'defaults') {
         assert.deepEqual(report.bounds, saved);
       } else if (report.scenario === 'explicitMonitor') {
+        assert.equal(win.windowName, '3');
         checkSize(displays[0]);
         if (displays.length > 1) {
           app.emit('second-instance', {}, [], root, { ...win.args, monitor: 1, m: 1 });

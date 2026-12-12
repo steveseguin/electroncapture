@@ -72,6 +72,14 @@ if (!process.versions.electron) {
     try {
       await waitFor(() => BrowserWindow.getAllWindows().length === 1, 'initial window');
       const first = BrowserWindow.getAllWindows()[0]; await waitFor(() => ready(first), 'initial preload');
+      const unnamedUrl = `${base}/unnamed`;
+      app.emit('second-instance', {}, [], root, { url: unnamedUrl, u: unnamedUrl, title: 'Separate' });
+      await waitFor(() => BrowserWindow.getAllWindows().length === 2, 'unnamed launch beside named window');
+      const unnamed = BrowserWindow.getAllWindows().find(window => window !== first);
+      await waitFor(() => ready(unnamed) && unnamed.webContents.getURL() === unnamedUrl, 'unnamed page');
+      check(unnamed.windowName === null && first.webContents.getURL() === `${base}/initial` &&
+        first.getTitle() === 'Initial title', 'unnamed launch leaves original capture intact');
+      unnamed.destroy();
       const request = patch => app.emit('second-instance', {}, [], root, { ...first.args,
         min: false, minimized: false, fullscreen: false, f: false, ...patch });
       const scale = screen.getDisplayMatching(first.getBounds()).scaleFactor;
