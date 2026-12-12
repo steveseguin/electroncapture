@@ -32,7 +32,7 @@ Lastly, since playback is agnostic, you can window-capture the same video multip
 - The Windows ARM64 package excludes the x64-only ASIO/PortAudio binary. Process/window audio capture is rebuilt natively when the private module is available.
 - macOS uses official Electron `v43.8.7` and `npm run build:darwin` produces a universal Intel/Apple Silicon package.
 - Linux uses official Electron `v43.8.7`; ARM64, including the base architecture used by NVIDIA DGX Spark, is built with `npm run build:arm64`.
-- Requirements: Node.js 22.12 or newer, git, and network access to GitHub Releases. The Electron installer and `postinstall` hook (`scripts/install-custom-electron.js`) select the configured runtime for the current platform and architecture.
+- Source builds need Git, access to GitHub Releases and Node.js 22.12 or newer. [Windows audio builds](#building-from-source-on-windows) need a newer Node.js version. The installer selects the runtime for your platform and architecture.
 - To fall back to stock Electron during local installation, set `CUSTOM_ELECTRON_SKIP=1` before installing, or delete `node_modules/electron/dist` and reinstall.
 - Local runtime ZIPs must match the configured release checksum, even when supplied through `CUSTOM_ELECTRON_LOCAL_DIR`. A checksum file beside the local ZIP cannot override the pinned Windows checksum.
 
@@ -67,7 +67,7 @@ Lastly, since playback is agnostic, you can window-capture the same video multip
 | --js              | -js       | Have local JavaScript script be auto-loaded into every page | "script.js"          | Path to JavaScript file to inject              |
 | --css             | -css      | Have local CSS script be auto-loaded into every page | "style.css"                 | Path to CSS file to inject                     |
 | --hidecursor      | -hc       | Hide the mouse pointer / cursor                 |                                   |                                                |
-| --monitor         | -m        | Monitor index to open on (0-based index)        | 0                                 | Select which monitor to display on             |
+| --monitor         | -m        | Monitor to open on, starting at 0               | 0                                 | Explicit X or Y coordinates take priority.     |
 | --disableAdaptiveScaling | --noScaling | Disable WebRTC adaptive scaling (lock resolution + framerate) |               | Custom Windows x64 build only                   |
 | --lockResolution  | --lockRes | Lock WebRTC resolution only (framerate can adapt) |                              | Custom Windows x64 build only                   |
 | --lockFramerate   | --lockFps | Lock WebRTC framerate only (resolution can adapt) |                              | Custom Windows x64 build only                   |
@@ -442,11 +442,7 @@ If hardware acceleration causes a runtime problem on your Pi, try launching with
 
 ## Building from source on Windows
 
-Install Node.js 22.12.0 or newer and npm 9 or newer, matching the requirements in `package.json`.
-
-If on Windows, you can find the NPM/Nodejs install files here: https://nodejs.org/en/download/current/
-
-and then to get the source code for Electron Capture,
+Install [Node.js](https://nodejs.org/en/download/) and npm 9 or newer. The ASIO build requires Node.js 22.22.2 or later in the 22.x series, 24.15.0 or later in the 24.x series, or version 26 or newer.
 
 ```
 git clone https://github.com/steveseguin/electroncapture.git
@@ -459,7 +455,7 @@ npm install
 npm start
 ```
 
-If installation reports an unsupported Node version, update Node.js to meet `package.json`'s `engines` requirements, reopen the terminal, and verify `node --version`. Then run:
+If installation reports an unsupported Node version, install one of the versions above, reopen the terminal and check `node --version`. Then retry the installation and build.
 
 ```bash
 npm install

@@ -511,7 +511,32 @@ function findDisplayByPhysicalPoint(point) {
 	return null;
 }
 
+function useMonitorPosition(args) {
+	return args.__monitorExplicit && Number.isFinite(args.monitor) && args.monitor >= 0 && args.x === -1 && args.y === -1;
+}
+
+function placeWindowOnMonitor(windowInstance, display, width, height) {
+	const area = getDisplayWorkArea(display);
+	if (!area) return;
+	windowInstance.setBounds({
+		x: area.x + Math.round((area.width - width) / 2),
+		y: area.y + Math.round((area.height - height) / 2),
+		width,
+		height
+	});
+	// Windows can keep the previous display's scaling during a move.
+	if (process.platform === 'win32') {
+		const [actualWidth, actualHeight] = windowInstance.getSize();
+		if (actualWidth !== width || actualHeight !== height) windowInstance.setSize(width, height);
+	}
+}
+
 function resolveDisplayForArgs(args) {
+	// With automatic placement Electron opens on the primary display, which
+	// isn't necessarily the first display in monitor index order.
+	if (!args.__monitorExplicit && args.x === -1 && args.y === -1) {
+		return getPrimaryDisplaySafe();
+	}
 	const displays = getAllDisplaysSorted();
 	if (!displays.length) {
 		return getPrimaryDisplaySafe();
@@ -549,6 +574,16 @@ function resolveDisplayForArgs(args) {
 	}
 
 	return displays.find((display) => display.id === getPrimaryDisplaySafe()?.id) || displays[0];
+}
+
+function positionWindowAtCoordinates(windowInstance, x, y, sizingScale) {
+	// Keep absolute coordinates. Recheck the size if Windows moved the window
+	// across scales or the coordinates placed it on a different scale than requested.
+	const previousScale = process.platform === 'win32' && getScaleFactorForWindow(windowInstance);
+	windowInstance.setPosition(x, y);
+	if (previousScale && (previousScale !== sizingScale || previousScale !== getScaleFactorForWindow(windowInstance))) {
+		applyRequestedWindowSize(windowInstance, { clampToWorkArea: true });
+	}
 }
 
 function clampPhysicalSizeToDisplay(display, requestedWidth, requestedHeight) {
@@ -614,6 +649,9 @@ function applyRequestedWindowSize(windowInstance, options = {}) {
 	} catch (error) {
 		display = getPrimaryDisplaySafe();
 	}
+	const requestedDisplay = useMonitorPosition(windowInstance.args) ? resolveDisplayForArgs(windowInstance.args) : null;
+	const changeDisplay = requestedDisplay && requestedDisplay.id !== display?.id;
+	if (changeDisplay) display = requestedDisplay;
 	const scaleFactor = (display && display.scaleFactor) || 1;
 	const currentSize = usableBounds ? [usableBounds.width, usableBounds.height] : windowInstance.getSize();
 	let targetPhysicalWidth = requestedWidth !== null ? requestedWidth : currentSize[0] * scaleFactor;
@@ -640,7 +678,9 @@ function applyRequestedWindowSize(windowInstance, options = {}) {
 		displayId: display ? display.id : null
 	});
 
-	if (nextWidth !== currentSize[0] || nextHeight !== currentSize[1]) {
+	if (changeDisplay) {
+		placeWindowOnMonitor(windowInstance, display, nextWidth, nextHeight);
+	} else if (nextWidth !== currentSize[0] || nextHeight !== currentSize[1]) {
 		const baseBounds = usableBounds || getUsableWindowBounds(windowInstance, { preferNormal: true });
 		if (baseBounds) {
 			windowInstance.setBounds({
@@ -852,17 +892,10 @@ function applyArgsToExistingWindow(windowInstance, args) {
 			const hasExplicitX = typeof mergedArgs.x === 'number' && mergedArgs.x !== -1;
 			const hasExplicitY = typeof mergedArgs.y === 'number' && mergedArgs.y !== -1;
 			if (hasExplicitX || hasExplicitY) {
-				const hasValidPosition = hasExplicitX && hasExplicitY;
-				if (hasValidPosition) {
-					const nextX = Math.floor(mergedArgs.x / factor);
-					const nextY = Math.floor(mergedArgs.y / factor);
-					windowInstance.setPosition(nextX, nextY);
-				} else {
-					const currentPosition = windowInstance.getPosition();
-					const nextX = hasExplicitX ? Math.floor(mergedArgs.x / factor) : currentPosition[0];
-					const nextY = hasExplicitY ? Math.floor(mergedArgs.y / factor) : currentPosition[1];
-					windowInstance.setPosition(nextX, nextY);
-				}
+				const currentPosition = hasExplicitX && hasExplicitY ? null : windowInstance.getPosition();
+				const nextX = hasExplicitX ? Math.floor(mergedArgs.x / factor) : currentPosition[0];
+				const nextY = hasExplicitY ? Math.floor(mergedArgs.y / factor) : currentPosition[1];
+				positionWindowAtCoordinates(windowInstance, nextX, nextY, factor);
 			}
 
 		if (typeof mergedArgs.pin === 'boolean') {
@@ -1316,7 +1349,8 @@ function createYargs(){
   const parsed = argv.argv;
   // Values equal to the defaults are still explicit user choices. Preserve this
   // distinction when passing arguments to another instance or a new window.
-  parsed.__geometryExplicit = ['w', 'h', 'x', 'y', 'monitor'].some(key =>
+  parsed.__monitorExplicit = argv.parsed.defaulted.monitor !== true;
+  parsed.__geometryExplicit = parsed.__monitorExplicit || ['w', 'h', 'x', 'y'].some(key =>
     argv.parsed.defaulted[key] !== true);
   return parsed;
 }
@@ -2706,7 +2740,9 @@ async function createWindow(args, reuse=false) {
 		if ((X!=-1) || (Y!=-1)) {
 			if (X==-1){X=0;}
 			if (Y==-1){Y=0;}
-			mainWindow.setPosition(Math.floor(X/factor), Math.floor(Y/factor))
+			positionWindowAtCoordinates(mainWindow, Math.floor(X/factor), Math.floor(Y/factor), factor);
+		} else if (useMonitorPosition(args)) {
+			placeWindowOnMonitor(mainWindow, initialDisplay, Math.floor(targetWidth), Math.floor(targetHeight));
 		}
 	} catch(e){console.error(e);}
 	
@@ -2837,6 +2873,7 @@ async function createWindow(args, reuse=false) {
 	
 	mainWindow.webContents.on('did-finish-load', function(e){
 		clearYoutubeAdTimer();
+		if (mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
 		console.log("did-finish-load");
 		if (tainted){
 			tainted=false;
