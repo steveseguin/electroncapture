@@ -1,0 +1,203 @@
+name: Build and sign Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Windows target
+        type: choice
+        options: [win32, win11, win-arm64]
+        default: win32
+        required: true
+
+env:
+  WINDOWS_VARIANT: ${{ inputs.variant }}
+  TARGET_ARCH: ${{ inputs.variant == 'win-arm64' && 'arm64' || 'x64' }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-signing
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'steveseguin/electroncapture' && github.ref == 'refs/heads/master' && github.actor == 'steveseguin'
+    runs-on: ${{ inputs.variant == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
+    timeout-minutes: 60
+    outputs:
+      digest: ${{ steps.review.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve pinned native audio module
+        if: inputs.variant != 'win-arm64'
+        id: native-ref
+        shell: bash
+        run: echo "sha=$(git rev-parse HEAD:native-modules/window-audio-capture)" >> "$GITHUB_OUTPUT"
+      - name: Check out native audio module
+        if: inputs.variant != 'win-arm64'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: steveseguin/window-audio-capture-plugin
+          ref: ${{ steps.native-ref.outputs.sha }}
+          path: native-modules/window-audio-capture
+          ssh-key: ${{ secrets.SUBMODULE_SSH_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Prepare Windows application with the selected runtime
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          if ($env:WINDOWS_VARIANT -eq 'win-arm64') {
+            $env:npm_config_arch = 'arm64'
+            $env:ELECTRON_INSTALL_ARCH = 'arm64'
+            $env:ELECTRON_ASIO_SKIP = '1'
+            $env:WINDOW_AUDIO_CAPTURE_SKIP = '1'
+          }
+          npm.cmd ci --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Install failed' }
+          npm.cmd run "prebuild:$env:WINDOWS_VARIANT"
+          if ($LASTEXITCODE) { throw 'Prebuild failed' }
+          ./node_modules/.bin/electron-builder.cmd --win "--$env:TARGET_ARCH" --dir --config .github/windows/builder.cjs --publish=never
+          if ($LASTEXITCODE) { throw 'Application build failed' }
+          $app = Get-Item dist/win*unpacked/elecap.exe
+          7z a -tzip -mx=1 "$env:RUNNER_TEMP/input.zip" "$($app.DirectoryName)/*"
+      - name: Record exact signing input
+        id: review
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash "$env:RUNNER_TEMP/input.zip").Hash
+          "digest=$hash" >> $env:GITHUB_OUTPUT
+          "Review commit $env:GITHUB_SHA and input.zip SHA-256 $hash before approving signing." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signing-input
+          path: ${{ runner.temp }}/input.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  sign:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 40
+    environment: windows-signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signing-input
+          path: ${{ runner.temp }}
+      - name: Verify approved input
+        shell: pwsh
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+        run: |
+          if ((Get-FileHash "$env:RUNNER_TEMP/input.zip").Hash -cne $env:EXPECTED) { throw 'Signing input changed' }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install locked packaging tools without lifecycle scripts
+        shell: pwsh
+        run: |
+          npm.cmd ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Install failed' }
+          7z x "$env:RUNNER_TEMP/input.zip" -ounpacked -y
+      - uses: steveseguin/desktop-studio-mixer/.github/actions/windows-signing@9f304098f597259ba51179558791bec1111a2bed
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the app, package NSIS targets and sign the downloads
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          $exe = (Get-Item unpacked/elecap.exe).FullName
+          & powershell.exe -NoProfile -NonInteractive -File $env:WINDOWS_SIGNER $exe
+          if ($LASTEXITCODE) { throw 'App signing failed' }
+          ./node_modules/.bin/electron-builder.cmd --win "--$env:TARGET_ARCH" --config .github/windows/builder.cjs --prepackaged unpacked --publish=never
+          if ($LASTEXITCODE) { throw 'Windows packaging failed' }
+          if (@(Get-ChildItem dist/*.exe).Count -ne 2) { throw 'Expected installer and portable downloads' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-windows
+          path: |
+            dist/elecap*.exe
+            dist/elecap*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    needs: sign
+    runs-on: ${{ inputs.variant == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-windows
+          path: signed
+      - name: Check final downloads
+        shell: pwsh
+        run: |
+          $exes = @(Get-ChildItem signed -Recurse -Filter *.exe -File)
+          if (!$exes.Count) { throw 'No signed executables' }
+          foreach ($file in $exes) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $file.FullName
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -cne 'Steve Seguin') {
+              throw "Missing trusted signature on $file"
+            }
+            "$($file.Name) SHA-256 $((Get-FileHash $file.FullName).Hash)" >> $env:GITHUB_STEP_SUMMARY
+          }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify the signed app inside the installer
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem signed/*.exe | Where-Object Name -Match '^elecap-\d+\.\d+\.\d+(-win11|-win-arm64-setup)?\.exe
+          7z x $setup -oouter -r $inner -y
+          if ($LASTEXITCODE) { throw 'Could not unpack installer' }
+          $payload = (Get-ChildItem outer -Recurse -Filter $inner).FullName
+          if (!$payload) { throw 'Missing NSIS payload' }
+          7z x $payload -oapp -y
+          if ($LASTEXITCODE) { throw 'Could not unpack app' }
+          $sig = Get-AuthenticodeSignature app/elecap.exe
+          if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -cne 'Steve Seguin') {
+            throw 'Untrusted app in installer'
+          }).FullName
+          if (!$setup) { throw 'Missing setup' }
+          $inner = if ($env:TARGET_ARCH -eq 'arm64') { 'app-arm64.7z' } else { 'app-64.7z' }
+          7z x $setup -oouter -r 'app-64.7z' -y
+          if ($LASTEXITCODE) { throw 'Could not unpack installer' }
+          $payload = (Get-ChildItem outer -Recurse -Filter app-64.7z).FullName
+          if (!$payload) { throw 'Missing NSIS payload' }
+          7z x $payload -oapp -y
+          if ($LASTEXITCODE) { throw 'Could not unpack app' }
+          $sig = Get-AuthenticodeSignature app/elecap.exe
+          if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -cne 'Steve Seguin') {
+            throw 'Untrusted app in installer'
+          }
+      - name: Exercise portable startup, persistence and window reuse
+        shell: pwsh
+        run: |
+          $env:VALIDATION_EXECUTABLE = (Get-ChildItem signed/*.exe | Where-Object Name -Match '^elecap(-win11|-.*-win-arm64-portable)?\.exe$').FullName
+          npm.cmd run test:windows-packaged-workflows
