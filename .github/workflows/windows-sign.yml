@@ -3,6 +3,11 @@ name: Build and sign Windows
 on:
   workflow_dispatch:
     inputs:
+      verify_run:
+        description: 'Optional previous signing run ID. Leave empty to build and sign.'
+        type: string
+        required: false
+        default: ''
       variant:
         description: Windows target
         type: choice
@@ -18,12 +23,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-signing
+  group: ${{ inputs.verify_run && github.run_id || 'windows-signing' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.repository == 'steveseguin/electroncapture' && github.ref == 'refs/heads/master' && github.actor == 'steveseguin'
+    if: inputs.verify_run == '' && github.repository == 'steveseguin/electroncapture' && github.ref == 'refs/heads/master' && github.actor == 'steveseguin'
     runs-on: ${{ inputs.variant == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: 60
     outputs:
@@ -144,21 +149,44 @@ jobs:
 
   verify:
     needs: sign
+    if: >-
+      always() && !cancelled() && github.repository == 'steveseguin/electroncapture' &&
+      github.ref == 'refs/heads/master' && github.actor == 'steveseguin' &&
+      (needs.sign.result == 'success' || (inputs.verify_run != '' && needs.sign.result == 'skipped'))
+    permissions:
+      actions: read
+      contents: read
     runs-on: ${{ inputs.variant == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require a signing run from this repository and branch
+        if: inputs.verify_run != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.verify_run }}
+        run: |
+          if ($env:RUN_ID -notmatch '^[1-9][0-9]{0,18}$') { throw 'Invalid run ID' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN_ID" | ConvertFrom-Json
+          if ($LASTEXITCODE -or $run.path -ne '.github/workflows/windows-sign.yml' -or $run.event -ne 'workflow_dispatch' -or
+              $run.head_branch -ne 'master' -or $run.actor.login -ne 'steveseguin' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) {
+            throw 'Only owner-initiated Windows signing runs on master can be verified'
+          }
+          "Rechecking signed downloads from commit $($run.head_sha) in run $env:RUN_ID" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signed-windows
           path: signed
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.verify_run || github.run_id }}
       - name: Check final downloads
         shell: pwsh
         run: |
           $exes = @(Get-ChildItem signed -Recurse -Filter *.exe -File)
-          if (!$exes.Count) { throw 'No signed executables' }
+          if ($exes.Count -ne 2) { throw 'Expected signed installer and portable executable' }
           foreach ($file in $exes) {
             $sig = Get-AuthenticodeSignature -LiteralPath $file.FullName
             if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -cne 'Steve Seguin') {
@@ -173,22 +201,12 @@ jobs:
       - name: Verify the signed app inside the installer
         shell: pwsh
         run: |
-          $setup = (Get-ChildItem signed/*.exe | Where-Object Name -Match '^elecap-\d+\.\d+\.\d+(-win11|-win-arm64-setup)?\.exe
+          $setup = (Get-ChildItem signed/*.exe | Where-Object Name -Match '^elecap-\d+\.\d+\.\d+(-win11|-win-arm64-setup)?\.exe$').FullName
+          if (!$setup) { throw 'Missing setup' }
+          $inner = if ($env:TARGET_ARCH -eq 'arm64') { 'app-arm64.7z' } else { 'app-64.7z' }
           7z x $setup -oouter -r $inner -y
           if ($LASTEXITCODE) { throw 'Could not unpack installer' }
           $payload = (Get-ChildItem outer -Recurse -Filter $inner).FullName
-          if (!$payload) { throw 'Missing NSIS payload' }
-          7z x $payload -oapp -y
-          if ($LASTEXITCODE) { throw 'Could not unpack app' }
-          $sig = Get-AuthenticodeSignature app/elecap.exe
-          if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -cne 'Steve Seguin') {
-            throw 'Untrusted app in installer'
-          }).FullName
-          if (!$setup) { throw 'Missing setup' }
-          $inner = if ($env:TARGET_ARCH -eq 'arm64') { 'app-arm64.7z' } else { 'app-64.7z' }
-          7z x $setup -oouter -r 'app-64.7z' -y
-          if ($LASTEXITCODE) { throw 'Could not unpack installer' }
-          $payload = (Get-ChildItem outer -Recurse -Filter app-64.7z).FullName
           if (!$payload) { throw 'Missing NSIS payload' }
           7z x $payload -oapp -y
           if ($LASTEXITCODE) { throw 'Could not unpack app' }
