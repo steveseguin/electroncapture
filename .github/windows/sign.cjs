@@ -21,7 +21,8 @@ exports.default = async function sign({ path: file }) {
   if (!download && !isInstallerHelper(target)) {
     throw new Error('Unexpected installer signing target');
   }
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-File', process.env.WINDOWS_SIGNER, target],
+  // Stay on the hosted PowerShell version used by the parent packaging job.
+  execFileSync('pwsh.exe', ['-NoProfile', '-NonInteractive', '-File', process.env.WINDOWS_SIGNER, target],
     { stdio: 'inherit', windowsHide: true });
   return true;
 };
