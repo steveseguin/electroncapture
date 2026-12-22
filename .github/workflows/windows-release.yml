@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Verify the original signed downloads and prepare release files
         id: plan
-        uses: steveseguin/desktop-studio-mixer/.github/actions/windows-release@c76a5e7fd4e8d5f87a4f994eeb55d89e7eb4a09c
+        uses: steveseguin/desktop-studio-mixer/.github/actions/windows-release@c1dffba3bb5fbc7bf9cf1395fc6f13b248806b27
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNING_RUN: ${{ inputs.signing_run }}
@@ -64,7 +64,7 @@ jobs:
       contents: write
     steps:
       - name: Recheck the plan and add missing files to the specified draft
-        uses: steveseguin/desktop-studio-mixer/.github/actions/windows-release@c76a5e7fd4e8d5f87a4f994eeb55d89e7eb4a09c
+        uses: steveseguin/desktop-studio-mixer/.github/actions/windows-release@c1dffba3bb5fbc7bf9cf1395fc6f13b248806b27
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNING_RUN: ${{ inputs.signing_run }}
